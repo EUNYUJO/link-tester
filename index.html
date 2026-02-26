@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal DeepLink Tester</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .btn-link {
+            @apply block w-full text-center py-4 bg-blue-600 text-white font-bold rounded-lg shadow-md hover:bg-blue-700 transition duration-200 active:scale-95;
+        }
+        .input-field {
+            @apply w-full p-3 border border-gray-300 rounded-lg text-base focus:ring-2 focus:ring-blue-500 focus:outline-none transition;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-6 font-sans">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8">
+        <h1 class="text-2xl font-black text-gray-900 mb-2 text-center tracking-tight">📱 DeepLink Tester</h1>
+        <p class="text-sm text-gray-500 mb-8 text-center">Custom Scheme 또는 App Link를 등록하고 테스트하세요.</p>
+
+        <div id="tester-container" class="space-y-8">
+            <!-- Link Input Section -->
+            <div class="space-y-4">
+                <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                    <label class="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-widest">Link Label (옵션)</label>
+                    <input type="text" id="linkLabel" placeholder="예: 로그인 페이지 테스트" class="input-field mb-4 bg-white">
+                    
+                    <label class="block text-xs font-bold text-gray-500 mb-2 uppercase tracking-widest">Target URL (필수)</label>
+                    <input type="text" id="manualLink" placeholder="my-app://open or https://..." class="input-field bg-white">
+                </div>
+                
+                <button onclick="addLink()" class="w-full py-3 bg-gray-800 text-white font-semibold rounded-lg hover:bg-gray-900 transition active:scale-95">
+                    리스트에 추가하기
+                </button>
+            </div>
+
+            <!-- List Section -->
+            <section>
+                <div class="flex items-center justify-between mb-4 border-b pb-2">
+                    <h2 class="text-sm font-bold text-gray-800">등록된 테스트 링크</h2>
+                    <button onclick="clearLinks()" class="text-xs text-red-500 hover:underline">모두 삭제</button>
+                </div>
+                <div id="linkList" class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                    <!-- Dynamic Items -->
+                </div>
+            </section>
+        </div>
+
+        <footer class="mt-10 pt-6 border-t text-center text-[10px] text-gray-400 font-mono uppercase tracking-widest">
+            DeepLink Tester
+        </footer>
+    </div>
+
+    <script>
+        let links = JSON.parse(localStorage.getItem('savedLinks') || '[]');
+
+        function renderLinks() {
+            const container = document.getElementById('linkList');
+            container.innerHTML = links.length === 0 
+                ? '<p class="text-center text-gray-400 text-xs py-4">등록된 링크가 없습니다.</p>'
+                : '';
+
+            links.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = "group flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-xl hover:border-blue-300 transition shadow-sm";
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs font-bold text-blue-600 truncate flex-1 pr-2">${item.label || '무제한 링크'}</span>
+                        <button onclick="removeLink(${index})" class="text-gray-300 hover:text-red-500 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                    <code class="text-[10px] text-gray-400 truncate bg-gray-50 p-1 rounded font-mono">${item.url}</code>
+                    <button onclick="testLink('${item.url}')" class="mt-1 py-2 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg hover:bg-blue-100 transition active:scale-95">
+                        실행하기
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function addLink() {
+            const urlInput = document.getElementById('manualLink');
+            const labelInput = document.getElementById('linkLabel');
+            const url = urlInput.value.trim();
+            const label = labelInput.value.trim();
+
+            if (!url) {
+                alert('URL을 입력해주세요.');
+                return;
+            }
+
+            links.unshift({ label, url });
+            localStorage.setItem('savedLinks', JSON.stringify(links));
+            
+            urlInput.value = '';
+            labelInput.value = '';
+            renderLinks();
+        }
+
+        function removeLink(index) {
+            links.splice(index, 1);
+            localStorage.setItem('savedLinks', JSON.stringify(links));
+            renderLinks();
+        }
+
+        function clearLinks() {
+            if(confirm('모든 링크를 삭제할까요?')) {
+                links = [];
+                localStorage.removeItem('savedLinks');
+                renderLinks();
+            }
+        }
+
+        function testLink(url) {
+            window.location.href = url;
+        }
+
+        renderLinks();
+    </script>
+</body>
+</html>
